@@ -126,6 +126,20 @@ describe('mapListing — photos (TASK-197)', () => {
     expect(photos).toEqual([]);
   });
 
+  it('детальная карточка с WebP-вариантами → large и srcset из них, оригинал — запасной', () => {
+    const v = (w: number) => ({ url: `https://r2/variants/p-${w}.webp`, width: w, height: (w * 3) / 4, format: 'webp' });
+    const media = [
+      { id: 'm1', url: 'https://r2/media/p.jpg', thumbnail_url: 'https://r2/variants/p-640.webp', sort_order: 0, type: 'IMAGE', variants: [v(1280), v(320), v(640)] },
+    ];
+    const [photo] = mapListing(asListing({ ...detail, media })).photos;
+    expect(photo).toEqual({
+      url: 'https://r2/media/p.jpg',
+      thumb: 'https://r2/variants/p-640.webp',
+      large: 'https://r2/variants/p-1280.webp',
+      srcSet: 'https://r2/variants/p-320.webp 320w, https://r2/variants/p-640.webp 640w, https://r2/variants/p-1280.webp 1280w',
+    });
+  });
+
   it('ни один listing не получает внешний URL placehold.co', () => {
     const all = [
       mapListing({ ...searchItem, thumbnail_url: null }),

@@ -447,26 +447,38 @@
     "landing": {
       "subject": {
         "SALE": {
-          "ALL": "Uy-joy xaridi",
-          "APARTMENT": "Kvartiralar sotuvi",
-          "HOUSE": "Uylar sotuvi",
-          "LAND": "Yer uchastkalari sotuvi",
-          "COMMERCIAL": "Tijorat ko'chmas mulki sotuvi",
-          "NEW": "Yangi qurilish"
+          "ALL": "Sotiladigan kvartira va uylar",
+          "APARTMENT": "Sotiladigan kvartiralar",
+          "HOUSE": "Sotiladigan uylar",
+          "LAND": "Sotiladigan yer uchastkalari",
+          "COMMERCIAL": "Sotiladigan tijorat ko'chmas mulki",
+          "NEW": "Yangi qurilish kvartiralari"
         },
         "RENT": {
-          "ALL": "Uy-joy ijarasi",
-          "APARTMENT": "Kvartiralar ijarasi",
-          "HOUSE": "Uylar ijarasi",
-          "LAND": "Yer uchastkalari ijarasi",
-          "COMMERCIAL": "Tijorat ko'chmas mulki ijarasi",
-          "NEW": "Yangi qurilishdagi ijara"
+          "ALL": "Ijaraga kvartira va uylar",
+          "APARTMENT": "Ijaraga kvartiralar",
+          "HOUSE": "Ijaraga uylar",
+          "LAND": "Ijaraga yer uchastkalari",
+          "COMMERCIAL": "Ijaraga tijorat ko'chmas mulki",
+          "NEW": "Yangi qurilishda ijaraga kvartiralar"
         }
       },
       "heading": "{subject} · {place}",
       "description": "{subject} — {place}: Avino'da mulkdorlar va agentlarning e'lonlari. Suratlar, narxlar, xarita va qulay filtrlar.",
       "agentDescription": "{heading}: agentning Avino'dagi barcha e'lonlari — suratlar, narxlar va xarita.",
-      "intro": "{subject} — {place}: hozir Avino'da {count, plural, =0 {faol e'lon yo'q} other {# ta faol e'lon bor}}. E'lonlarni mulkdorlar va agentlar joylaydi, har birida surat, narx, maydon va xaritadagi joylashuv bor. Tanlovni narx, xonalar soni va tuman bo'yicha filtrlar bilan aniqlashtiring."
+      "intro": "{subject} — {place}: hozir Avino'da {count, plural, =0 {faol e'lon yo'q} other {# ta faol e'lon bor}}. E'lonlarni mulkdorlar va agentlar joylaydi, har birida surat, narx, maydon va xaritadagi joylashuv bor. Tanlovni narx, xonalar soni va tuman bo'yicha filtrlar bilan aniqlashtiring.",
+      "byType": "Turlari bo'yicha: {list}.",
+      "districtsTitle": "{subject} tumanlar bo'yicha · {place}",
+      "districtsAria": "{name}: {count} ta e'lon",
+      "pricesTitle": "E'lonlar bo'yicha narxlar · {place}",
+      "priceMedian": "Odatiy narx (mediana)",
+      "rentMedian": "Odatiy ijara (mediana)",
+      "pricePerM2": "1 m² narxi (kvartiralar)",
+      "perMonth": "oyiga {price}",
+      "roomsLabel": "{rooms, plural, =5 {5+ xonali} other {# xonali}}",
+      "pricesNote": "Avino'dagi {count} ta faol e'lon narxlarining medianasi, {date} holatiga; so'mdagi narxlar Markaziy bank kursi bo'yicha dollarga o'girilgan.",
+      "priceSentenceSale": "Odatiy narx — {price}{perM2, select, none {} other {, 1 m² uchun taxminan {perM2}}}.",
+      "priceSentenceRent": "Odatiy ijara — oyiga {price}."
     }
   },
   "listing": {

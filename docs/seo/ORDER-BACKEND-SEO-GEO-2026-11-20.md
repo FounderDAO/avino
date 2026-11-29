@@ -27,7 +27,7 @@
 | AUD | Что сделано | Коммит | Что нужно от вас при переносе |
 |---|---|---|---|
 | AUD-18 | Подделанный `cursor` → 400 (проверка значений до SQL) | `61ee7ce` | — |
-| AUD-16 (код) | `GET /robots.txt` (Disallow: /) и `X-Robots-Tag: noindex, nofollow` на API | `b2e5ed6` | Caddy: `www` → 301 и HSTS на `avino.uz` — в вашем `deploy/Caddyfile` |
+| AUD-16 (код) | `GET /robots.txt` (Disallow: /) и `X-Robots-Tag: noindex, nofollow` на API | `b2e5ed6` | — (`www` и HSTS: решение 2026-11-29 — не требуется, см. п. 1.4) |
 | AUD-10 + контракт B | DELETED → 410 `GONE`; опубликованное на повторной модерации → 404 `UNDER_REVIEW` + `meta`; фильтр ошибок пропускает `error.meta` | `5b88918` | — |
 | AUD-6 | `listings.content_updated_at` + миграция; `updated_at` в `/search` и `/listings/:id` | `8644534` | Миграция `20261123120000_…` |
 | AUD-11 | Очередь `listing_url_sync_queue` → `POST /api/seo/sync` сайта | `712d213` | Env API: `SEO_SYNC_URL`, `SEO_SYNC_SECRET` (тот же, что у сайта) |
@@ -65,7 +65,6 @@ Frontend-пары в той же ветке:
 - бэкфилл районов на проде (AUD-1, скрипт готов);
 - границы районов (AUD-3): после решения по источнику — загрузка скриптом и отчёт «сопоставлено / не
   распознано»;
-- Caddy (`www`, HSTS);
 - env;
 - `cdn.avino.uz` (AUD-7, после решения владельца);
 - мерж и выпуск.
@@ -79,7 +78,7 @@ Frontend-пары в той же ветке:
 | 1.1 | У активных объявлений заполнен район (бэкфилл). Нерешённые — списком с причиной | AUD-1 | `/search?transaction_type=SALE&region_id=<Ташкент-город>` → `meta.total` близко к числу в границах города (~900, а не 35). В отчёте: сколько было без района, сколько заполнено, сколько осталось и почему |
 | 1.2 | Новые и изменённые объявления получают район надёжно: временная ошибка геокодера не оставляет объявление без района | AUD-2 | Объявление, созданное при недоступном геокодере, получает район после восстановления. Есть счётчик или лог промахов |
 | 1.3 | `api.avino.uz` не индексируется | AUD-16 | `curl https://api.avino.uz/robots.txt` → 200 и `Disallow: /`; в каждом ответе API есть `X-Robots-Tag: noindex` |
-| 1.4 | `www.avino.uz` (http и https) → один 301/308 на `https://avino.uz` с тем же путём | AUD-16 | `curl -I https://www.avino.uz/ru/search` → 301, `Location: https://avino.uz/ru/search` |
+| 1.4 | ~~`www.avino.uz` → 301 на `https://avino.uz`~~ — **не требуется** (решение 2026-11-29: `www` остаётся как есть; сайт и индекс — на `avino.uz`) | AUD-16 | — |
 | 1.5 | HSTS на `avino.uz` | AUD-16 | `curl -I https://avino.uz/ru` → `Strict-Transport-Security` |
 | 1.6 | Env в production для ветки `SEO`: `INDEXNOW_KEY` (8–128 символов `[a-zA-Z0-9-]`), `SEO_SYNC_SECRET`, `NEXT_PUBLIC_SITE_URL=https://avino.uz` | — | После выпуска `https://avino.uz/<INDEXNOW_KEY>.txt` → 200 |
 | 1.7 | Мерж и выпуск ветки `SEO` (frontend) | — | Проверка — в файле ветки `docs/seo/SEO-GEO-REPORT-2026-11-16.md` |

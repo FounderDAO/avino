@@ -15,7 +15,7 @@ import { CardPhotoCarousel } from '@/components/ui/card-photo-carousel';
 import { PromoBadge, DaysBadge } from '@/components/ui/promo-badge';
 import { Badge } from '@/components/ui/badge';
 import { FavButton } from '@/components/ui/fav-button';
-import { specs, propertyTypeLabel } from '@/lib/format';
+import { cardLocation, specs, propertyTypeLabel } from '@/lib/format';
 import type { Listing } from '@/lib/mock/types';
 import { usePriceFormatter } from '@/lib/usePriceFormatter';
 import { listingHeadline } from '@/lib/seo/listingTitle';
@@ -90,10 +90,10 @@ export function PropertyCard({ listing, className }: PropertyCardProps) {
           ))}
         </div>
 
-        {/* Локация: длинный адрес (по-зилловски), с откатом на район, если пуст. */}
+        {/* Локация: район на языке страницы · адрес (FE-3). */}
         <div className="mt-1 flex items-start gap-1 text-[12.5px] text-muted-foreground">
           <MapPin size={13} strokeWidth={1.8} className="mt-[3px] shrink-0" />
-          <span>{listing.address?.trim() || listing.district}</span>
+          <span>{cardLocation(listing.district, listing.address)}</span>
         </div>
       </div>
     </Link>

@@ -466,7 +466,19 @@
       "heading": "{subject} · {place}",
       "description": "{subject} in {place}: listings from owners and agents on Avino, with photos, prices, a map and handy filters.",
       "agentDescription": "{heading}: every listing by this agent on Avino, with photos, prices and a map.",
-      "intro": "{subject} in {place}: Avino currently has {count, plural, =0 {no active listings} one {# active listing} other {# active listings}}. Listings are posted by owners and agents, each with photos, price, area and a map location. Narrow the choice with filters for price, rooms and district."
+      "intro": "{subject} in {place}: Avino currently has {count, plural, =0 {no active listings} one {# active listing} other {# active listings}}. Listings are posted by owners and agents, each with photos, price, area and a map location. Narrow the choice with filters for price, rooms and district.",
+      "byType": "By type: {list}.",
+      "districtsTitle": "{subject} by district · {place}",
+      "districtsAria": "{name}: {count, plural, one {# listing} other {# listings}}",
+      "pricesTitle": "Prices from listings · {place}",
+      "priceMedian": "Typical price (median)",
+      "rentMedian": "Typical rent (median)",
+      "pricePerM2": "Price per m² (apartments)",
+      "perMonth": "{price} per month",
+      "roomsLabel": "{rooms, plural, =5 {5+ rooms} other {#-room}}",
+      "pricesNote": "Median price of {count, plural, one {# active listing} other {# active listings}} on Avino as of {date}; prices in sum converted to US dollars at the Central Bank rate.",
+      "priceSentenceSale": "The typical price is {price}{perM2, select, none {} other {, about {perM2} per m²}}.",
+      "priceSentenceRent": "The typical rent is {price} per month."
     }
   },
   "listing": {

@@ -17,6 +17,12 @@ export interface SearchHeadingInput {
   types?: PropertyType[];
   newConstruction?: boolean;
   districtName?: string;
+  /**
+   * Город района, если его стоит назвать рядом: «Юнусабад, Ташкент». Люди ищут
+   * «ташкент чиланзар квартира купить»; для районов других регионов имя района
+   * обычно и есть город.
+   */
+  cityName?: string;
   regionName?: string;
   /** Свободный текстовый запрос. */
   query?: string;
@@ -42,13 +48,14 @@ export interface SearchHeading {
 }
 
 export function buildSearchHeading(input: SearchHeadingInput): SearchHeading {
-  const { tx, types, newConstruction, districtName, regionName, query, agentName, t } = input;
+  const { tx, types, newConstruction, districtName, cityName, regionName, query, agentName, t } = input;
   if (agentName) {
     const heading = t(tx === 'RENT' ? 'headingAgentRent' : 'headingAgentSale', { name: agentName });
     return { heading, description: t('landing.agentDescription', { heading }) };
   }
   const subject = t(`landing.subject.${tx}.${searchSubjectKey(types, newConstruction)}`);
-  const place = districtName || regionName || query || t('defaultLocation');
+  const district = districtName && cityName ? `${districtName}, ${cityName}` : districtName;
+  const place = district || regionName || query || t('defaultLocation');
   return {
     heading: t('landing.heading', { subject, place }),
     description: t('landing.description', { subject, place }),

@@ -25,6 +25,13 @@ describe('searchListingsPageAt with ?page= (backend SEO AUD-13)', () => {
     expect(await searchListingsPageAt({ tx: 'SALE' }, 'ru', 9)).toBeNull();
   });
 
+  it('a page beyond the numbered limit is null without asking the API (404, not 500)', async () => {
+    const fetchMock = vi.fn(async () => okPage(['a']));
+    vi.stubGlobal('fetch', fetchMock);
+    expect(await searchListingsPageAt({ tx: 'SALE' }, 'ru', 999)).toBeNull();
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+
   it('falls back to walking cursors when the old API rejects ?page=', async () => {
     const fetchMock = vi
       .fn()

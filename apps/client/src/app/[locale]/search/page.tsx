@@ -42,6 +42,10 @@ import { alternatesFor } from '@/lib/seo/alternates';
 import { buildSearchCanonical, buildSearchHeading } from '@/lib/seo/searchHeading';
 import { parsePageParam, totalPages } from '@/lib/seo/pagination';
 import { PageNav } from '@/components/seo/PageNav';
+import { LandingDistricts } from '@/components/seo/LandingDistricts';
+import { LandingPrices } from '@/components/seo/LandingPrices';
+import { districtLinks, fetchLandingFacets, formatUsd, typeBreakdown } from '@/lib/seo/landingFacts';
+import { propertyTypeLabel } from '@/lib/format';
 import { SiteGraph } from '@/components/seo/SiteGraph';
 import { BASE } from '@/lib/seo/base';
 import { breadcrumbNode, itemListNode } from '@/lib/seo/graph';
@@ -67,7 +71,8 @@ export async function generateMetadata({
   const agentId = first(sp.agent_id);
   const [districts, regions, agent] = await Promise.all([
     districtId ? getDistricts(locale) : Promise.resolve([]),
-    regionId && regionId !== 'all' ? getRegions(locale) : Promise.resolve([]),
+    // Регионы нужны и району — назвать город: «Юнусабад, Ташкент».
+    (regionId && regionId !== 'all') || districtId ? getRegions(locale) : Promise.resolve([]),
     agentId ? getAgentById(agentId).catch(() => null) : Promise.resolve(null),
   ]);
   const rawTypes = Array.isArray(sp.type) ? sp.type : sp.type ? [sp.type] : [];
@@ -77,6 +82,7 @@ export async function generateMetadata({
     types: rawTypes.filter((v): v is PropertyType => PROPERTY_TYPES.includes(v as PropertyType)),
     newConstruction: first(sp.new_construction) === 'true' || rawTypes.includes('NEW_BUILDING'),
     districtName: districts.find((d) => d.id === districtId)?.name,
+    cityName: districtCityName(districtId, districts, regions, t),
     regionName: regionId === 'all' ? t('filters.allRegions') : regions.find((r) => r.id === regionId)?.name,
     query: first(sp.query),
     agentName: agent ? agent.name?.trim() || agent.agencyName || tCatalog!('privateAgent') : undefined,
@@ -96,6 +102,23 @@ export async function generateMetadata({
       ? { alternates: alternatesFor(canonical.path, locale) }
       : { robots: { index: false, follow: true } }),
   };
+}
+
+/**
+ * Город рядом с районом в H1 и <title>: «Юнусабад, Ташкент» — так и ищут
+ * («ташкент чиланзар квартира купить»). Только для районов города Ташкента:
+ * в других регионах имя района обычно и есть город.
+ */
+function districtCityName(
+  districtId: string | undefined,
+  districts: { id: string; regionId?: string | null }[],
+  regions: { id: string; code?: string }[],
+  t: (key: string) => string,
+): string | undefined {
+  if (!districtId) return undefined;
+  const tashkentId = regions.find((r) => r.code === TASHKENT_REGION_CODE)?.id;
+  const regionId = districts.find((d) => d.id === districtId)?.regionId;
+  return tashkentId && regionId === tashkentId ? t('defaultLocation') : undefined;
 }
 
 /** Допустимые значения, чтобы безопасно сузить строки из URL. */
@@ -418,6 +441,7 @@ export default async function SearchPage({
     types,
     newConstruction,
     districtName,
+    cityName: districtCityName(districtId, districts, regions, t),
     regionName: allRegions ? t('filters.allRegions') : regionName,
     query,
     agentName: agent ? agent.name?.trim() || agent.agencyName || tCatalog!('privateAgent') : undefined,
@@ -427,10 +451,37 @@ export default async function SearchPage({
   // Answer-first: 2–3 предложения над выдачей индексируемого лендинга (1-я
   // страница, не агент). Число — из API (meta.total), не захардкожено.
   const canonicalPath = buildSearchCanonical(sp).path;
-  const intro =
-    canonicalPath && pageNum === 1 && !agent && subject && place
-      ? t('landing.intro', { subject, place, count: page.total })
-      : undefined;
+  const isLanding = Boolean(canonicalPath && pageNum === 1 && !agent && subject && place);
+  // Факты лендинга (AEO): разбивка по типам и районы региона — точные числа
+  // из /search/facets. Сбой API → лендинг без них, а не ошибка.
+  const facets =
+    isLanding && (districtId || effectiveRegionId)
+      ? await fetchLandingFacets(effectiveTx, { districtId, regionId: effectiveRegionId })
+      : null;
+  const tEnums = facets ? await getTranslations({ locale, namespace: 'enums' }) : null;
+  const byType = facets
+    ? typeBreakdown(facets, (type) => propertyTypeLabel(type, tEnums!), locale)
+    : null;
+  const intro = isLanding
+    ? [
+        t('landing.intro', { subject: subject!, place: place!, count: page.total }),
+        byType && t('landing.byType', { list: byType }),
+        facets?.price &&
+          (effectiveTx === 'RENT'
+            ? t('landing.priceSentenceRent', { price: formatUsd(facets.price.median, locale) })
+            : t('landing.priceSentenceSale', {
+                price: formatUsd(facets.price.median, locale),
+                perM2: facets.price.medianPerM2 !== null ? formatUsd(facets.price.medianPerM2, locale) : 'none',
+              })),
+      ]
+        .filter(Boolean)
+        .join(' ')
+    : undefined;
+  // Районы региона ссылками — только на лендинге региона (не района).
+  const regionDistricts =
+    facets && !districtId
+      ? districtLinks(facets, new Map(districts.map((d) => [d.id, d.name])), effectiveTx)
+      : [];
 
   // JSON-LD выдачи: крошки (Главная › Купить/Аренда › локация) и ItemList —
   // только URL объявлений этой страницы.
@@ -496,6 +547,18 @@ export default async function SearchPage({
           intro={intro}
           pagination={
             <PageNav locale={locale} pathname="/search" searchParams={sp} page={pageNum} totalPages={pages} />
+          }
+          related={
+            <>
+              {facets && place && (
+                <LandingPrices locale={locale} tx={effectiveTx} place={place} facets={facets} />
+              )}
+              <LandingDistricts
+                locale={locale}
+                title={t('landing.districtsTitle', { subject: subject ?? heading, place: place ?? '' })}
+                districts={regionDistricts}
+              />
+            </>
           }
         />
       </SearchTransitionProvider>

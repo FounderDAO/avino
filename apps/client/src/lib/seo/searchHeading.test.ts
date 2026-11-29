@@ -32,13 +32,22 @@ describe('buildSearchHeading', () => {
       buildSearchHeading({ tx: 'SALE', districtName: 'Юнусабадский район', t }).heading,
       buildSearchHeading({ tx: 'SALE', regionName: 'Самаркандская область', t }).heading,
     ];
+    // Слова — как ищут (Wordstat 2026-11-29): «купить квартиру», «аренда квартир».
     expect(headings).toEqual([
-      'Покупка жилья · Ташкент',
-      'Аренда жилья · Ташкент',
-      'Продажа домов · Ташкент',
-      'Покупка жилья · Юнусабадский район',
-      'Покупка жилья · Самаркандская область',
+      'Купить квартиру или дом · Ташкент',
+      'Аренда квартир и домов · Ташкент',
+      'Купить дом · Ташкент',
+      'Купить квартиру или дом · Юнусабадский район',
+      'Купить квартиру или дом · Самаркандская область',
     ]);
+  });
+
+  it('names the city next to a district when given («Юнусабад, Ташкент»)', () => {
+    const ru = buildSearchHeading({ tx: 'SALE', types: ['APARTMENT'], districtName: 'Юнусабад', cityName: 'Ташкент', t: tr('ru') });
+    expect(ru.heading).toBe('Купить квартиру · Юнусабад, Ташкент');
+    expect(ru.place).toBe('Юнусабад, Ташкент');
+    const uz = buildSearchHeading({ tx: 'RENT', types: ['APARTMENT'], districtName: 'Chilonzor', cityName: 'Toshkent', t: tr('uz') });
+    expect(uz.heading).toBe('Ijaraga kvartiralar · Chilonzor, Toshkent');
   });
 
   it('district wins over region and query', () => {

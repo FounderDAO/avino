@@ -168,7 +168,25 @@ export interface SearchFacets {
     name_en: string;
     count: number;
   }[];
+  /**
+   * Цены объявлений под фильтром (SEO AEO: ответы «сколько стоит квартира в
+   * районе»). Только когда задан `transaction_type` (цены продажи и аренды не
+   * смешиваются) и объявлений с ценой ≥ {@link MIN_PRICE_SAMPLE}; иначе null.
+   * В USD: UZS переводится по последнему курсу ЦБ; без курса — только USD-цены.
+   */
+  price: {
+    currency: 'USD';
+    count: number;
+    median: number;
+    /** Медиана цены за м² — по квартирам с площадью; null, если таких мало. */
+    median_per_m2: number | null;
+  } | null;
+  /** Квартиры по числу комнат (5 = «5 и больше»); медиана — null при малой выборке. */
+  by_rooms: { rooms: number; plus: boolean; count: number; median_price: number | null }[];
 }
+
+/** Меньше объявлений — медиане не доверяем: одна цена задаёт «типичную». */
+export const MIN_PRICE_SAMPLE = 5;
 
 /** Глубина постраничного доступа: дальше — только лентой по курсору (OFFSET дорогой). */
 const MAX_PAGED_WINDOW = 5000;
@@ -488,8 +506,13 @@ export class SearchService {
         })
       : [];
 
+    const prices = query.transaction_type
+      ? await this.priceFacets(filterSql)
+      : { price: null, by_rooms: [] };
+
     return {
       total: totalRows[0]?.count ?? 0,
+      ...prices,
       by_transaction_type: byTx.map((r) => ({ value: r.value as TransactionType, count: r.count })),
       by_property_type: byType.map((r) => ({ value: r.value as PropertyType, count: r.count })),
       by_region: regions
@@ -509,6 +532,57 @@ export class SearchService {
           ? [{ id: d.id, code: d.code, slug: d.slug, region_id: d.regionId, name_uz: d.nameUz, name_ru: d.nameRu, name_en: d.nameEn, count: r.count }]
           : [];
       }),
+    };
+  }
+
+  /**
+   * Медианы цен для {@link facets}: в целом, за м² (квартиры) и по числу
+   * комнат. Медиана, а не среднее: одна завышенная цена не сдвигает её.
+   */
+  private async priceFacets(
+    filterSql: Prisma.Sql,
+  ): Promise<Pick<SearchFacets, 'price' | 'by_rooms'>> {
+    const rate = await this.fxRate();
+    const usd = rate
+      ? Prisma.sql`(CASE WHEN currency = 'UZS' THEN price / ${rate}::numeric ELSE price END)`
+      : Prisma.sql`price`;
+    // Без курса UZS-цены не сравнить с USD — считаем только USD.
+    const where = rate ? filterSql : Prisma.sql`${filterSql} AND currency = 'USD'`;
+    const [overall, rooms] = await Promise.all([
+      this.prisma.$queryRaw<{ count: number; median: number | null; m2_count: number; median_m2: number | null }[]>(Prisma.sql`
+        SELECT count(*)::int AS count,
+               percentile_cont(0.5) WITHIN GROUP (ORDER BY ${usd}) AS median,
+               count(*) FILTER (WHERE property_type = 'APARTMENT' AND area > 0)::int AS m2_count,
+               percentile_cont(0.5) WITHIN GROUP (ORDER BY ${usd} / area)
+                 FILTER (WHERE property_type = 'APARTMENT' AND area > 0) AS median_m2
+        FROM listings WHERE ${where} AND price > 0
+      `),
+      this.prisma.$queryRaw<{ rooms: number; count: number; median: number | null }[]>(Prisma.sql`
+        SELECT LEAST(rooms, 5)::int AS rooms, count(*)::int AS count,
+               percentile_cont(0.5) WITHIN GROUP (ORDER BY ${usd}) AS median
+        FROM listings
+        WHERE ${where} AND price > 0 AND property_type = 'APARTMENT' AND rooms > 0
+        GROUP BY 1 ORDER BY 1
+      `),
+    ]);
+    const row = overall[0];
+    const round = (v: number | null) => (v === null ? null : Math.round(Number(v)));
+    return {
+      price:
+        row && row.count >= MIN_PRICE_SAMPLE && row.median !== null
+          ? {
+              currency: 'USD',
+              count: row.count,
+              median: round(row.median)!,
+              median_per_m2: row.m2_count >= MIN_PRICE_SAMPLE ? round(row.median_m2) : null,
+            }
+          : null,
+      by_rooms: rooms.map((r) => ({
+        rooms: r.rooms,
+        plus: r.rooms === 5,
+        count: r.count,
+        median_price: r.count >= MIN_PRICE_SAMPLE ? round(r.median) : null,
+      })),
     };
   }
 
