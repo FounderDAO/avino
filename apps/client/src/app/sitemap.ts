@@ -14,6 +14,7 @@
 import type { MetadataRoute } from 'next';
 import { hreflangLanguages, localeUrl } from '@/lib/seo/alternates';
 import { routing } from '@/i18n/routing';
+import { xmlEscape } from '@/lib/seo/xmlEscape';
 import { listingFilePages, parseListingFileId, sitemapIds } from '@/lib/seo/sitemapIndex';
 import { fetchAgentIds, fetchLandingPaths, fetchListingIds, fetchListingTotal } from '@/lib/seo/sitemapData';
 
@@ -26,10 +27,13 @@ function localizedEntries(
   path: string,
   extra: Omit<MetadataRoute.Sitemap[number], 'url' | 'alternates'>,
 ): MetadataRoute.Sitemap {
-  const languages = hreflangLanguages(path);
+  // Next не экранирует адреса — `&` лендингов ломал XML (см. xmlEscape).
+  const languages = Object.fromEntries(
+    Object.entries(hreflangLanguages(path)).map(([lang, href]) => [lang, xmlEscape(href)]),
+  );
   return locales.map((locale) => ({
     ...extra,
-    url: localeUrl(locale, path),
+    url: xmlEscape(localeUrl(locale, path)),
     alternates: { languages },
   }));
 }

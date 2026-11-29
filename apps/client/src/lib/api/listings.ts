@@ -19,7 +19,7 @@
  *  - search применяет transaction_type/property_type/price_min/price_max/district_id
  *    + sort/q (TASK-207/208).
  */
-import { CursorChainCache, fetchPageByNumber } from './cursorPaging';
+import { CursorChainCache, fetchPageByNumber, MAX_NUMBERED_PAGES } from './cursorPaging';
 import { isUuid } from './ids';
 import { CACHE_TAGS, REVALIDATE_SECONDS } from './cacheTags';
 import { classifyListingResponse } from '@/lib/seo/listingAvailability';
@@ -54,6 +54,8 @@ interface ApiMedia {
   thumbnail_url: string | null;
   sort_order: number;
   type: string;
+  /** WebP-варианты 320/640/1280 (backend SEO AUD-8); нет у старого API. */
+  variants?: { url: string; width: number; height: number; format: string }[];
 }
 
 /** Элемент выдачи GET /search (краткая карточка). */
@@ -245,7 +247,18 @@ function toPhotos(l: AnyApiListing): ListingPhoto[] {
   if (hasMedia(l) && l.media.length) {
     return [...l.media]
       .sort((a, b) => a.sort_order - b.sort_order)
-      .map((m) => ({ url: m.url, thumb: m.thumbnail_url ?? m.url }));
+      .map((m) => {
+        // Оригинал бывает 4096 px и несколько МБ: на странице — WebP-варианты.
+        const variants = [...(m.variants ?? [])].sort((a, b) => a.width - b.width);
+        if (variants.length === 0) return { url: m.url, thumb: m.thumbnail_url ?? m.url };
+        const largest = variants[variants.length - 1];
+        return {
+          url: m.url,
+          thumb: m.thumbnail_url ?? largest.url,
+          large: largest.url,
+          srcSet: variants.map((v) => `${v.url} ${v.width}w`).join(', '),
+        };
+      });
   }
   // Карточка поиска: предпочитаем массив thumbnails (до 3 фото) — слайдер оживает.
   const item = l as ApiSearchItem;
@@ -529,6 +542,9 @@ export async function searchListingsPageAt(
   limit = SEARCH_PAGE_SIZE,
 ): Promise<SearchListingsPage | null> {
   if (page === 1) return searchListingsPage(filter, lang, limit);
+  // Дальше потолка номерных страниц — 404. API и сам отказывает (400) при
+  // page × limit > 5000, а это давало 500 на /search?page=999.
+  if (page > MAX_NUMBERED_PAGES) return null;
   // API с ?page= (backend SEO AUD-13) — одним запросом; старый API — проход курсоров.
   if (Date.now() >= pageParamUnsupportedUntil) {
     const direct = await fetchPageDirect(filter, lang, page, limit);

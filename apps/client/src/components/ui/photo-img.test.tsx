@@ -43,3 +43,32 @@ describe('PhotoImg — плейсхолдер без фото (TASK-197)', () =>
     expect(container.querySelector('img')?.getAttribute('src')).toContain('/_next/image');
   });
 });
+
+describe('PhotoImg — готовые WebP-варианты (backend SEO AUD-8)', () => {
+  it('вариант из /variants/ — обычный <img> без /_next/image', () => {
+    const src = 'https://x.r2.cloudflarestorage.com/prod/listings/l/variants/p-640.webp?X-Amz-Signature=abc';
+    const { container } = render(<PhotoImg src={src} alt="фото" />);
+    const img = container.querySelector('img');
+    expect(img?.getAttribute('src')).toBe(src);
+    expect(img?.getAttribute('srcset')).toBeNull();
+    expect(img).toHaveAttribute('loading', 'lazy');
+  });
+
+  it('srcSet → браузер выбирает размер сам; priority → eager и fetchpriority=high', () => {
+    const { container } = render(
+      <PhotoImg src="https://cdn.avino.uz/a-1280.webp" srcSet="https://cdn.avino.uz/a-640.webp 640w, https://cdn.avino.uz/a-1280.webp 1280w" sizes="50vw" alt="" priority />,
+    );
+    const img = container.querySelector('img');
+    expect(img?.getAttribute('srcset')).toContain('640w');
+    expect(img).toHaveAttribute('sizes', '50vw');
+    expect(img).toHaveAttribute('loading', 'eager');
+    expect(img).toHaveAttribute('fetchpriority', 'high');
+  });
+
+  it('фото из хранилища — напрямую, без /_next/image; локальная картинка — через next/image', () => {
+    const { container: storage } = render(<PhotoImg src="https://cdn.avino.uz/media/a.jpg" alt="" />);
+    expect(storage.querySelector('img')?.getAttribute('src')).toBe('https://cdn.avino.uz/media/a.jpg');
+    const { container: local } = render(<PhotoImg src="/hero.jpg" alt="" />);
+    expect(local.querySelector('img')?.getAttribute('src')).toContain('/_next/image');
+  });
+});

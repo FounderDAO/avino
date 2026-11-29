@@ -100,7 +100,13 @@ export function Gallery({ photos, alt, className }: GalleryProps) {
             showMosaic ? 'sm:aspect-auto sm:h-full' : 'sm:aspect-[16/9]',
           )}
         >
-          <PhotoImg src={main.url} alt={alt} priority />
+          <PhotoImg
+            src={main.large ?? main.url}
+            srcSet={main.srcSet}
+            sizes={showMosaic ? '(max-width: 640px) 100vw, 50vw' : '100vw'}
+            alt={alt}
+            priority
+          />
 
           {/* Счётчик «1 / N» — на мобайле (на sm+ роль счётчика берёт мозаика). */}
           {hasMany && (
@@ -142,7 +148,7 @@ export function Gallery({ photos, alt, className }: GalleryProps) {
                     MOSAIC_TILE[rest.length]?.[i],
                   )}
                 >
-                  <PhotoImg src={p.thumb} alt={alt} />
+                  <PhotoImg src={p.thumb} srcSet={p.srcSet} sizes="25vw" alt={alt} />
 
                   {/* «Показать все N фото» — пилюлей на последнем тайле, если фото
                       больше, чем помещается в мозаику (по-зилловски). */}

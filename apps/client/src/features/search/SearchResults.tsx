@@ -92,6 +92,8 @@ export interface SearchResultsProps {
   intro?: string;
   /** Номерная пагинация ссылками (SSR, для краулеров) — под выдачей. */
   pagination?: React.ReactNode;
+  /** Ссылки на связанные лендинги (районы региона) — под пагинацией. */
+  related?: React.ReactNode;
 }
 
 export function SearchResults({
@@ -105,6 +107,7 @@ export function SearchResults({
   initialBounds = null,
   initialPolygon = null,
   pagination,
+  related,
   intro,
   regionIsDefault = false,
 }: SearchResultsProps) {
@@ -483,6 +486,7 @@ export function SearchResults({
         {/* Номерные ссылки ?page=N: пока выдача — ровно SSR-страница (без
             «Показать ещё», территории и viewport-режима). */}
         {!busy && !points && !vp.active && extra.length === 0 && pagination}
+        {related}
 
         {/* Компактный футер внизу скроллящейся колонки (Zillow, спека 2026-07-17);
             mt-auto прижимает его к низу при короткой/пустой выдаче. */}

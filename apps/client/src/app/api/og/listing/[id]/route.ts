@@ -26,7 +26,10 @@ export async function GET(
     // ?i=<n> — n-я фотография (стабильные URL картинок для JSON-LD), по умолчанию первая.
     const raw = new URL(req.url).searchParams.get('i');
     const index = raw && /^\d{1,2}$/.test(raw) ? Number(raw) : 0;
-    const src = listing?.photos?.[index]?.url;
+    // 1280 px WebP, если есть: оригинал до 4096 px не укладывается в 5 с
+    // таймаута и тяжёл для превью соцсетей и Google Картинок.
+    const photo = listing?.photos?.[index];
+    const src = photo?.large ?? photo?.url;
     if (!src) return fallback();
 
     const upstream = await fetch(src, { signal: AbortSignal.timeout(5000) });

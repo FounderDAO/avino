@@ -125,7 +125,7 @@ export function Lightbox({ photos, index, onIndexChange, onClose, alt }: Lightbo
 
       {/* fill={false}: лайтбокс требует intrinsic-sizing (object-contain + max-h). */}
       <PhotoImg
-        src={photos[index].url}
+        src={photos[index].large ?? photos[index].url}
         alt={alt}
         fill={false}
         // min-* — пол размера, чтобы битое/отсутствующее фото показывалось

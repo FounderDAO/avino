@@ -150,6 +150,19 @@ export function txLabel(tx: TransactionType, t: T): string {
   return t(`tx.${tx}`);
 }
 
+/**
+ * Строка локации карточки: район на языке страницы, затем адрес. Адрес в API —
+ * по-русски для uz/ru, поэтому один он на /uz не говорит, где объект. Район
+ * не повторяется, если адрес уже его называет; нет ни того ни другого — ''.
+ */
+export function cardLocation(district: string | undefined, address: string | undefined): string {
+  const d = district?.trim() ?? '';
+  const a = address?.trim() ?? '';
+  if (!d) return a;
+  if (!a || a.toLowerCase().includes(d.toLowerCase())) return a || d;
+  return `${d} · ${a}`;
+}
+
 /** Подпись типа недвижимости (t — от неймспейса `enums`). */
 export function propertyTypeLabel(type: PropertyType, t: T): string {
   return t(`propertyType.${type}`);

@@ -61,6 +61,9 @@ export async function generateMetadata({
     // JSON-LD организации и сайта выводит каждая страница в своём @graph (lib/seo/graph).
     openGraph: openGraphBase(locale),
     twitter: { card: 'summary_large_image' },
+    // Подтверждение прав в Google Search Console (HTML-тег). Токен публичный —
+    // он и так виден в HTML; убирать нельзя: без него права снимаются.
+    verification: { google: 'VcSkKJXTRVw34a8qRqkIDBkPoyR0arK-2eV4Ft253BA' },
   };
 }
 

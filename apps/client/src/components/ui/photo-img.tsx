@@ -46,6 +46,22 @@ export interface PhotoImgProps {
   sizes?: string;
   /** Пробросить onClick (лайтбокс). */
   onClick?: React.MouseEventHandler<HTMLElement>;
+  /** srcset из готовых WebP-вариантов (ListingPhoto.srcSet) — без next/image. */
+  srcSet?: string;
+}
+
+/**
+ * Готовый вариант из бэкенда (WebP нужного размера, `/variants/` в ключе).
+ * Его не пропускаем через next/image: presigned URL меняется в каждом ответе,
+ * кэш оптимизатора не срабатывает, и он заново качает и пережимает файл, а
+ * srcset из 8 длинных URL раздувает HTML.
+ */
+export function isPreparedVariant(src: string): boolean {
+  try {
+    return new URL(src).pathname.includes('/variants/');
+  } catch {
+    return false;
+  }
 }
 
 /** Фото из внешнего хранилища — грузим напрямую, без /_next/image. */
@@ -61,6 +77,7 @@ export function PhotoImg({
   priority = false,
   sizes = '(max-width: 640px) 100vw, (max-width: 1280px) 50vw, 33vw',
   onClick,
+  srcSet,
 }: PhotoImgProps) {
   const [err, setErr] = React.useState(false);
 
@@ -83,6 +100,26 @@ export function PhotoImg({
         </span>
       </div>
     );
+  }
+
+  if (fill && (srcSet || isPreparedVariant(src))) {
+    // Готовые WebP-варианты — браузер сам выбирает размер по srcset/sizes.
+    /* eslint-disable @next/next/no-img-element */
+    return (
+      <img
+        src={src}
+        srcSet={srcSet}
+        sizes={srcSet ? sizes : undefined}
+        alt={alt}
+        loading={priority ? 'eager' : 'lazy'}
+        fetchPriority={priority ? 'high' : undefined}
+        decoding="async"
+        className={cn('absolute inset-0 h-full w-full object-cover', className)}
+        onError={() => setErr(true)}
+        onClick={onClick}
+      />
+    );
+    /* eslint-enable @next/next/no-img-element */
   }
 
   if (fill) {
