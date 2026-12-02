@@ -96,6 +96,13 @@ export class EnvironmentVariables {
   @IsOptional()
   S3_SIGNED_URL_TTL?: number;
 
+  // Окно стабильной подписи; ≤ 6 суток, чтобы окно + TTL влезало в 7 суток SigV4.
+  @IsInt()
+  @Min(60)
+  @Max(518400)
+  @IsOptional()
+  S3_SIGNED_URL_WINDOW?: number;
+
   // ── Yandex Maps (опционально на старте) ──
   @IsString()
   @IsOptional()
