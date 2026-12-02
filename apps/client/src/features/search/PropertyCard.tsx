@@ -23,9 +23,11 @@ import { listingHeadline } from '@/lib/seo/listingTitle';
 export interface PropertyCardProps {
   listing: Listing;
   className?: string;
+  /** Карточка в первом экране (LCP): фото грузится сразу, а не лениво. */
+  priority?: boolean;
 }
 
-export function PropertyCard({ listing, className }: PropertyCardProps) {
+export function PropertyCard({ listing, className, priority = false }: PropertyCardProps) {
   const tUnits = useTranslations('units');
   const tEnums = useTranslations('enums');
   const tListing = useTranslations('listing');
@@ -54,6 +56,7 @@ export function PropertyCard({ listing, className }: PropertyCardProps) {
           photos={listing.photos}
           alt={photoAlt}
           sizes="(max-width: 640px) 100vw, (max-width: 1280px) 50vw, 25vw"
+          priority={priority}
         />
         <div className="absolute left-3 top-3 z-10 flex gap-1.5">
           {/* Закрытое объявление (спека 2026-10-01): «Продано»/«Сдано» — первым

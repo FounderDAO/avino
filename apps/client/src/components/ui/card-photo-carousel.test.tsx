@@ -8,7 +8,9 @@ vi.mock('next-intl', () => ({
     vars ? `${key}:${JSON.stringify(vars)}` : key,
 }));
 vi.mock('./photo-img', () => ({
-  PhotoImg: ({ src }: { src: string }) => <div data-testid="cur" data-src={src} />,
+  PhotoImg: ({ src, priority }: { src: string; priority?: boolean }) => (
+    <div data-testid="cur" data-src={src} data-priority={String(!!priority)} />
+  ),
 }));
 
 const photos = [
@@ -55,5 +57,18 @@ describe('CardPhotoCarousel', () => {
     fireEvent(btn, ev);
     expect(ev.defaultPrevented).toBe(true);
     expect(stop).toHaveBeenCalled();
+  });
+
+  it('priority: первое фото грузится с приоритетом, следующие — лениво', () => {
+    render(<CardPhotoCarousel photos={photos} alt="x" priority />);
+    const prio = () => screen.getByTestId('cur').getAttribute('data-priority');
+    expect(prio()).toBe('true');
+    fireEvent.click(screen.getByLabelText('photoNext'));
+    expect(prio()).toBe('false');
+  });
+
+  it('без priority фото не приоритетное', () => {
+    render(<CardPhotoCarousel photos={photos} alt="x" />);
+    expect(screen.getByTestId('cur').getAttribute('data-priority')).toBe('false');
   });
 });

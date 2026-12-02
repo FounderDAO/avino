@@ -63,6 +63,13 @@ const MapView = dynamic(
   },
 );
 
+/**
+ * Сколько первых карточек грузят фото с приоритетом (perf: LCP поиска был
+ * лениво-загружаемым фото первой карточки, +4 с задержки на мобиле).
+ * 2 — это первый экран и на мобиле (1 колонка), и с sm (2 колонки).
+ */
+const PRIORITY_CARDS = 2;
+
 export interface SearchResultsProps {
   /** Первая страница выдачи из SSR (limit=SEARCH_PAGE_SIZE). */
   listings: Listing[];
@@ -448,7 +455,7 @@ export function SearchResults({
           )
         ) : (
           <div className="grid grid-cols-1 gap-4 px-4 pb-5 sm:grid-cols-2">
-            {listShown.map((l) => (
+            {listShown.map((l, i) => (
               <div
                 key={l.id}
                 onMouseEnter={() => setActiveId(l.id)}
@@ -460,7 +467,9 @@ export function SearchResults({
                     : 'outline outline-2 outline-transparent',
                 )}
               >
-                <PropertyCard listing={l} />
+                {/* Первые карточки — в первом экране (1 колонка на мобиле, 2 с sm):
+                    их фото — LCP страницы, грузим сразу, а не лениво. */}
+                <PropertyCard listing={l} priority={i < PRIORITY_CARDS} />
               </div>
             ))}
           </div>
