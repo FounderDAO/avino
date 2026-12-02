@@ -21,9 +21,20 @@ export interface CardPhotoCarouselProps {
   alt: string;
   className?: string;
   sizes?: string;
+  /**
+   * Первое фото — LCP-кандидат (верх выдачи поиска): грузить сразу и с высоким
+   * приоритетом, а не лениво. Остальные фото слайдера — как обычно.
+   */
+  priority?: boolean;
 }
 
-export function CardPhotoCarousel({ photos, alt, className, sizes }: CardPhotoCarouselProps) {
+export function CardPhotoCarousel({
+  photos,
+  alt,
+  className,
+  sizes,
+  priority = false,
+}: CardPhotoCarouselProps) {
   const t = useTranslations('common');
   const [current, setCurrent] = React.useState(0);
   const n = photos.length;
@@ -53,6 +64,7 @@ export function CardPhotoCarousel({ photos, alt, className, sizes }: CardPhotoCa
         src={photos[current]?.thumb ?? ''}
         alt={alt}
         sizes={sizes}
+        priority={priority && current === 0}
         className="transition-transform duration-[400ms] group-hover:scale-105"
       />
 
