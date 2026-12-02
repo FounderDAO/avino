@@ -40,6 +40,9 @@ import { ConfigService } from '@nestjs/config';
  */
 export const IMMUTABLE_CACHE_CONTROL = 'public, max-age=31536000, immutable';
 
+/** Максимальный срок presigned URL в SigV4 — 7 суток. */
+const SIGV4_MAX_EXPIRES = 604800;
+
 @Injectable()
 export class UploadsService {
   private readonly logger = new Logger(UploadsService.name);
@@ -108,17 +111,41 @@ export class UploadsService {
       return `${publicBaseUrl.replace(/\/+$/, '')}/${key}`;
     }
 
-    const ttl = this.configService.get<number>('s3.signedUrlTtl') ?? 3600;
+    const { signingDate, expiresIn } = this.signingWindow();
     return getSignedUrl(
       this.getClient(),
       new GetObjectCommand({ Bucket: this.bucket(), Key: key }),
-      { expiresIn: ttl },
+      { expiresIn, signingDate },
     );
   }
 
   /**
+   * Окно подписи presigned URL (perf: кеш фото у браузера и мобильного приложения).
+   *
+   * Раньше подпись ставилась от `Date.now()`: `X-Amz-Date` менялся каждую секунду,
+   * каждый ответ API давал НОВЫЙ URL, и ни браузер, ни кеш картинок приложения ни
+   * разу не попадали в кеш, несмотря на `Cache-Control: immutable`.
+   *
+   * Теперь дата подписи округляется вниз до начала окна (`S3_SIGNED_URL_WINDOW`,
+   * по умолчанию сутки). Внутри окна URL одного ключа побайтно одинаков. Срок жизни =
+   * окно + `S3_SIGNED_URL_TTL`, так что URL, выданный в последнюю секунду окна, живёт
+   * ещё не меньше TTL. Потолок SigV4 — 7 суток.
+   */
+  private signingWindow(now = Date.now()): { signingDate: Date; expiresIn: number } {
+    const ttl = this.configService.get<number>('s3.signedUrlTtl') ?? 3600;
+    const windowSec = this.configService.get<number>('s3.signedUrlWindow') ?? 86400;
+    const windowMs = windowSec * 1000;
+    const signingDate = new Date(Math.floor(now / windowMs) * windowMs);
+    return {
+      signingDate,
+      expiresIn: Math.min(windowSec + ttl, SIGV4_MAX_EXPIRES),
+    };
+  }
+
+  /**
    * URL для ОТДАЧИ медиа клиенту — всегда свежий (ADR-0086). В приватном режиме это
-   * заново-подписанный presigned GET URL, в публичном — постоянный CDN-URL. Так как
+   * заново-подписанный presigned GET URL (стабильный внутри окна подписи, см.
+   * {@link signingWindow}), в публичном — постоянный CDN-URL. Так как
    * подпись выписывается ПРИ КАЖДОМ ЧТЕНИИ, она физически не успевает протухнуть —
    * в отличие от прежней схемы, где presigned URL пёкся один раз при загрузке и
    * через `S3_SIGNED_URL_TTL` отдавал `403 ExpiredRequest`.

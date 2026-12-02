@@ -184,6 +184,49 @@ describe('UploadsService', () => {
     });
   });
 
+  describe('stable signing window (perf: кеш фото)', () => {
+    afterEach(() => jest.useRealTimers());
+
+    it('signs from the start of the window, so URLs repeat within it', async () => {
+      jest.useFakeTimers().setSystemTime(new Date('2026-11-25T13:47:12.345Z'));
+      const service = makeService();
+      await service.getObjectUrl('listings/1/a.webp');
+      jest.setSystemTime(new Date('2026-11-25T23:59:59.000Z'));
+      await service.getObjectUrl('listings/1/a.webp');
+
+      const [first, second] = getSignedUrlMock.mock.calls.map((c) => c[2]);
+      expect(first.signingDate.toISOString()).toBe('2026-11-25T00:00:00.000Z');
+      expect(second.signingDate).toEqual(first.signingDate);
+      // окно (сутки) + TTL: URL из последней секунды окна живёт ещё ≥ TTL.
+      expect(first.expiresIn).toBe(86400 + 3600);
+    });
+
+    it('moves to a new signing date in the next window', async () => {
+      jest.useFakeTimers().setSystemTime(new Date('2026-11-26T00:00:01.000Z'));
+      await makeService().getObjectUrl('listings/1/a.webp');
+      expect(getSignedUrlMock.mock.calls[0][2].signingDate.toISOString()).toBe(
+        '2026-11-26T00:00:00.000Z',
+      );
+    });
+
+    it('honours a custom window and caps expiry at the SigV4 limit of 7 days', async () => {
+      jest.useFakeTimers().setSystemTime(new Date('2026-11-25T13:47:12.000Z'));
+      await makeService({
+        's3.signedUrlWindow': 3600,
+        's3.signedUrlTtl': 900,
+      }).getObjectUrl('k');
+      await makeService({
+        's3.signedUrlWindow': 518400,
+        's3.signedUrlTtl': 604800,
+      }).getObjectUrl('k');
+
+      const [hourly, capped] = getSignedUrlMock.mock.calls.map((c) => c[2]);
+      expect(hourly.signingDate.toISOString()).toBe('2026-11-25T13:00:00.000Z');
+      expect(hourly.expiresIn).toBe(4500);
+      expect(capped.expiresIn).toBe(604800);
+    });
+  });
+
   describe('extractKey', () => {
     it('strips the public base URL (CDN mode)', () => {
       const service = makeService({ 's3.publicBaseUrl': 'https://cdn.avino.uz/' });
